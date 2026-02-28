@@ -1,0 +1,2 @@
+[console_scripts]
+cdb-zero-day-edr = cyberdudebivash_zero_day_edr.zero_day_checker:main

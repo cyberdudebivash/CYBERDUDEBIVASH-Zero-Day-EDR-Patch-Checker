@@ -1,0 +1,8 @@
+feeds:
+  - "https://services.nvd.nist.gov/rest/json/cves/2.0"
+  - "https://cvefeed.io/api"
+system_versions:
+  SolarWinds: "15.5"
+  OpenEMR: "7.0.2"
+qradar_url: "https://your-qradar-instance.com"
+ai_enabled: true

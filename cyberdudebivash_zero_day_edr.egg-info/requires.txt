@@ -1,0 +1,6 @@
+requests>=2.32.0
+pyyaml>=6.0.1
+numpy>=1.26.0
+
+[ai]
+torch>=2.4.0

@@ -1,0 +1,61 @@
+service: cdb-zero-day-edr
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: python3.12
+  region: us-east-1               # ← change to your preferred region
+  stage: prod
+  timeout: 120
+  memorySize: 512
+  environment:
+    OPENCTI_URL: ${ssm:/cdb/opencti/url~true}          # Use SSM Parameter Store
+    QRADAR_TOKEN: ${ssm:/cdb/qradar/token~true}
+    AI_ENABLED: "true"
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - logs:CreateLogGroup
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+          Resource: "*"
+        - Effect: Allow
+          Action:
+            - ssm:GetParameter
+          Resource: "arn:aws:ssm:*:*:parameter/cdb/*"
+
+package:
+  patterns:
+    - '!**/*'
+    - 'cyberdudebivash_zero_day_edr/**'
+    - 'requirements.txt'
+
+functions:
+  zeroDayChecker:
+    handler: cyberdudebivash_zero_day_edr.lambda_handler.handler
+    description: "CYBERDUDEBIVASH Zero-Day Patch & Behavior Check - Production"
+    events:
+      - schedule: rate(1 hour)                    # Run hourly
+      - s3:
+          bucket: cdb-ioc-input-bucket            # Your S3 bucket for IOC drops
+          event: s3:ObjectCreated:*
+          rules:
+            - prefix: zero-day-feeds/
+    layers:
+      - !Ref PyTorchLayer   # Optional - if using custom PyTorch layer for CPU
+
+resources:
+  Resources:
+    PyTorchLayer:
+      Type: AWS::Lambda::LayerVersion
+      Properties:
+        CompatibleRuntimes:
+          - python3.12
+        Content:
+          S3Bucket: your-lambda-layers-bucket
+          S3Key: pytorch-cpu-layer.zip
+        Description: PyTorch CPU-only layer for Lambda
+        LayerName: PyTorchCPU
